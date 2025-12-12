@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U-Net Semantic Segmentation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- MathJax for rendering differential equations -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'unet-primary': '#4f46e5', // Indigo
+                        'unet-secondary': '#8b5cf6', // Violet
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Custom Styles for Dark/Light Theme -->
+    <style>
+        :root {
+            --text-color: #1a1a1a;
+            --background-color: #ffffff;
+            --card-bg-color: #f3ffce; /* Light, medical/aerial feel */
+            --code-bg-color: #f5f5f5;
+            --accent-color: #4f46e5;
+            --border-color: #e5e7eb;
+        }
+
+        body.dark-theme {
+            --text-color: #e5e7eb;
+            --background-color: #1a1a1a;
+            --card-bg-color: #2d3748;
+            --code-bg-color: #1f2937;
+            --accent-color: #8b5cf6;
+            --border-color: #4b5563;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-color);
+            background-color: var(--background-color);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container-box {
+            background-color: var(--card-bg-color);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .code-block {
+            background-color: var(--code-bg-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            font-family: monospace;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            font-size: 0.85rem;
+        }
+        
+        .math-equation {
+            padding: 1rem;
+            background-color: var(--code-bg-color);
+            border-radius: 0.5rem;
+            margin: 1rem 0;
+            overflow-x: auto;
+        }
+
+        /* Theme Toggle Button Style */
+        #theme-toggle {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 44px;
+            height: 44px;
+            background-color: var(--card-bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-5xl mx-auto relative">
+        <!-- Theme Toggle Button -->
+        <button id="theme-toggle" title="Toggle Theme: Light or Dark">
+            <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        </button>
+
+        <!-- Header -->
+        <header class="text-center mb-10 pt-16">
+            <h1 class="text-5xl font-extrabold mb-3" style="color: var(--accent-color);">U-Net Semantic Segmentation</h1>
+            <p class="text-xl text-gray-500">Pixel-level feature extraction for medical and aerial imagery.</p>
+        </header>
+
+        <!-- PDF Download Section -->
+        <section id="download" class="mb-12">
+            <div class="container-box p-6 flex flex-col md:flex-row items-center justify-between">
+                <p class="text-lg font-semibold mb-4 md:mb-0">
+                    Full Mathematical Analysis: Download the complete \LaTeX\ Report Source (.tex).
+                </p>
+                <button onclick="downloadLatexReport()"
+                    class="w-full md:w-auto px-6 py-3 font-bold text-white rounded-xl shadow-lg transition-all duration-300 transform hover:scale-[1.02]"
+                    style="background-color: var(--accent-color);">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="inline w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    Download U-Net Report (.tex)
+                </button>
+            </div>
+        </section>
+
+        <!-- Architecture Section -->
+        <section id="architecture" class="mb-12">
+            <div class="container-box p-8 space-y-6">
+                <h2 class="text-3xl font-bold border-b pb-2 mb-4" style="border-color: var(--border-color); color: var(--accent-color);">Architecture Overview</h2>
+                <p>
+                    The U-Net model, named for its characteristic U-shape, revolutionized dense prediction tasks by using symmetric paths: a \textbf{Contracting Path (Encoder)} for feature extraction and an \textbf{Expanding Path (Decoder)} for precise localization.
+                </p>
+                
+                <h3 class="text-xl font-semibold mt-4">The Role of Skip Connections</h3>
+                <p>
+                    Crucially, high-resolution feature maps from the encoder are concatenated with the upsampled output of the decoder. These \emph{skip connections} mitigate information loss during downsampling, enabling the network to localize boundaries accurately, a necessity for tasks like medical image analysis.
+                </p>
+
+                <ul class="list-disc list-inside ml-4 space-y-2">
+                    <li>\textbf{Encoder:} Repeated application of two $3\times3$ convolutions (followed by ReLU) and a $2\times2$ max pooling for downsampling.</li>
+                    <li>\textbf{Decoder:} Up-convolution followed by concatenation with the corresponding encoder feature map, then two $3\times3$ convolutions.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Mathematical Section -->
+        <section id="math" class="mb-12">
+            <div class="container-box p-8">
+                <h2 class="text-3xl font-bold border-b pb-2 mb-4" style="border-color: var(--border-color); color: var(--accent-color);">Mathematical Foundations: Training Dynamics</h2>
+                <p class="mb-4">
+                    The core of training the U-Net lies in minimizing a loss function $J$ through gradient descent, requiring the application of the multivariate chain rule—the principle of \textbf{backpropagation}—which constitutes a system of differential equations.
+                </p>
+
+                <h3 class="text-xl font-semibold mt-4 mb-2">1. Convolution Operation</h3>
+                <p>The output $O$ from an input $I$ and kernel $K$ is the fundamental computational step:</p>
+                <div class="math-equation">
+                    $$
+                    O(i, j) = (I * K)(i, j) = \sum_m \sum_n I(i-m, j-n) K(m, n)
+                    $$
+                </div>
+
+                <h3 class="text-xl font-semibold mt-4 mb-2">2. Gradient Differential Equation</h3>
+                <p>The derivative of the loss $J$ with respect to a weight $w^{(l)}$ in layer $l$ is calculated by propagating the error backwards, layer by layer, via the chain rule:</p>
+                <div class="math-equation">
+                    $$
+                    \frac{\partial J}{\partial w^{(l)}} = \frac{\partial J}{\partial z^{(L)}} \frac{\partial z^{(L)}}{\partial a^{(L-1)}} \cdots \frac{\partial a^{(l)}}{\partial w^{(l)}}
+                    $$
+                </div>
+                <p class="text-sm italic" style="color: var(--secondary-text-color);">Where $z$ is the linear activation before ReLU, $a$ is the output after ReLU, and $L$ is the final layer.</p>
+
+                <h3 class="text-xl font-semibold mt-4 mb-2">3. Activation Differential (ReLU)</h3>
+                <p>The derivative of the Rectified Linear Unit ($\text{ReLU}(x) = \max(0, x)$) determines if a gradient is passed forward or killed, impacting gradient flow:</p>
+                <div class="math-equation">
+                    $$
+                    \frac{d}{dx} \text{ReLU}(x) = \begin{cases} 1 & \text{if } x > 0 \\ 0 & \text{if } x \le 0 \end{cases}
+                    $$
+                </div>
+            </div>
+        </section>
+
+        <!-- Advanced PyTorch Code Section -->
+        <section id="pytorch-code" class="mb-12">
+            <div class="container-box p-8">
+                <h2 class="text-3xl font-bold border-b pb-2 mb-4" style="border-color: var(--border-color); color: var(--accent-color);">Advanced PyTorch U-Net Implementation</h2>
+                <p class="mb-4">
+                    This implementation showcases a more complete U-Net structure, defining the full encoder, decoder, and the critical skip connection mechanism.
+                </p>
+
+                <pre class="code-block">
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+# 1. Double Convolution Block (Encoder/Decoder Core)
+class DoubleConv(nn.Module):
+    """(Conv -> BN -> ReLU) * 2"""
+    def __init__(self, in_channels, out_channels):
+        super().__init__()
+        self.double_conv = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True)
+        )
+
+    def forward(self, x):
+        return self.double_conv(x)
+
+# 2. Main U-Net Architecture
+class UNet(nn.Module):
+    def __init__(self, n_channels=3, n_classes=1, base_filters=64):
+        super(UNet, self).__init__()
+        self.n_channels = n_channels
+        self.n_classes = n_classes
+
+        # --- ENCODER (CONTRACTING PATH) ---
+        self.inc = DoubleConv(n_channels, base_filters)
+        self.down1 = nn.MaxPool2d(2)
+        self.conv1 = DoubleConv(base_filters, base_filters * 2) # 128
+        self.down2 = nn.MaxPool2d(2)
+        self.conv2 = DoubleConv(base_filters * 2, base_filters * 4) # 256
+        self.down3 = nn.MaxPool2d(2)
+        self.conv3 = DoubleConv(base_filters * 4, base_filters * 8) # 512
+        
+        # Bottom of the U (Bridge)
+        self.down4 = nn.MaxPool2d(2)
+        self.bottom = DoubleConv(base_filters * 8, base_filters * 16) # 1024
+
+        # --- DECODER (EXPANDING PATH) ---
+        # Up-convolution layer
+        self.upconv4 = nn.ConvTranspose2d(base_filters * 16, base_filters * 8, kernel_size=2, stride=2)
+        # Concatenated channels: 512 (from upconv) + 512 (from skip) = 1024
+        self.upconv4_double = DoubleConv(base_filters * 16, base_filters * 8) 
+        
+        self.upconv3 = nn.ConvTranspose2d(base_filters * 8, base_filters * 4, kernel_size=2, stride=2)
+        self.upconv3_double = DoubleConv(base_filters * 8, base_filters * 4) 
+        
+        self.upconv2 = nn.ConvTranspose2d(base_filters * 4, base_filters * 2, kernel_size=2, stride=2)
+        self.upconv2_double = DoubleConv(base_filters * 4, base_filters * 2) 
+        
+        self.upconv1 = nn.ConvTranspose2d(base_filters * 2, base_filters, kernel_size=2, stride=2)
+        self.upconv1_double = DoubleConv(base_filters * 2, base_filters)
+
+        # Final output convolution
+        self.outc = nn.Conv2d(base_filters, n_classes, kernel_size=1)
+
+    def forward(self, x):
+        # Encoder Pass (Feature Extraction)
+        x1 = self.inc(x) # 64 channels
+        x2 = self.conv1(self.down1(x1)) # 128 channels
+        x3 = self.conv2(self.down2(x2)) # 256 channels
+        x4 = self.conv3(self.down3(x3)) # 512 channels
+        
+        # Bridge
+        x_bottom = self.bottom(self.down4(x4)) # 1024 channels
+
+        # Decoder Pass (Localization via Up-convolution and Skips)
+        # Level 4
+        x = self.upconv4(x_bottom)
+        # Concatenate x4 (skip) with upsampled output
+        x = torch.cat([x4, x], dim=1) # 512 + 512 = 1024 channels
+        x = self.upconv4_double(x) # 512 channels
+
+        # Level 3
+        x = self.upconv3(x)
+        x = torch.cat([x3, x], dim=1) # 256 + 256 = 512 channels
+        x = self.upconv3_double(x) # 256 channels
+
+        # Level 2
+        x = self.upconv2(x)
+        x = torch.cat([x2, x], dim=1) # 128 + 128 = 256 channels
+        x = self.upconv2_double(x) # 128 channels
+
+        # Level 1
+        x = self.upconv1(x)
+        x = torch.cat([x1, x], dim=1) # 64 + 64 = 128 channels
+        x = self.upconv1_double(x) # 64 channels
+
+        # Final classification
+        logits = self.outc(x)
+        return logits
+</pre>
+            </div>
+        </section>
+
+        <footer class="text-center py-8 text-sm" style="color: var(--secondary-text-color);">
+            The mathematical equations are rendered using MathJax for accurate display.
+        </footer>
+    </div>
+
+    <!-- JavaScript for Theme and PDF Download -->
+    <script>
+        const THEMES = ['light', 'dark']; 
+        const body = document.body;
+        const toggleButton = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+
+        function updateThemeIcon(theme) {
+            themeIcon.innerHTML = '';
+            let svgContent = '';
+            if (theme === 'dark') {
+                svgContent = '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>';
+            } else {
+                svgContent = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+            }
+            themeIcon.innerHTML = svgContent;
+        }
+
+        function applyTheme(theme) {
+            body.className = 'p-4 md:p-8';
+            if (theme === 'dark') {
+                body.classList.add(`dark-theme`);
+            }
+            localStorage.setItem('theme', theme);
+            currentTheme = theme;
+            updateThemeIcon(theme);
+        }
+
+        function toggleTheme() {
+            const currentIndex = THEMES.indexOf(currentTheme);
+            const nextIndex = (currentIndex + 1) % THEMES.length;
+            const nextTheme = THEMES[nextIndex];
+            applyTheme(nextTheme);
+        }
+
+        function downloadLatexReport() {
+            // Get the content of the LaTeX report source file (simulated by hardcoding here)
+            const latexSource = `\\documentclass[11pt, a4paper]{article}
+
+% --- UNIVERSAL PREAMBLE BLOCK ---
+\\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2cm, right=2cm]{geometry}
+\\usepackage{fontspec}
+
+% Set language and provide fonts
+\\usepackage[english, bidi=basic, provide=*]{babel}
+\\babelprovide[import, onchar=ids fonts]{english}
+\\babelfont{rm}{Noto Sans}
+
+% Required packages for math, code, and graphics
+\\usepackage{amsmath}
+\\usepackage{amssymb}
+\\usepackage{amsthm}
+\\usepackage{listings}
+\\usepackage{booktabs}
+\\usepackage{tikz} % For basic diagrams if needed
+\\usepackage{hyperref} % Must be the last package loaded
+
+% Define custom listing styles for code blocks
+\\lstset{
+    basicstyle=\\small\\ttfamily,
+    breaklines=true,
+    frame=single,
+    frameround=tttt,
+    framesep=5pt,
+    numberstyle=\\tiny\\color{gray},
+    captionpos=b,
+    keywordstyle=\\color{blue}\\bfseries,
+    commentstyle=\\color[rgb]{0.13,0.54,0.13}\\ttfamily,
+    stringstyle=\\color[rgb]{0.64,0.00,0.00},
+    showspaces=false,
+    showtabs=false,
+    tabsize=2,
+    columns=fixed,
+    numbers=left,
+    xleftmargin=10pt,
+    xrightmargin=10pt,
+    belowskip=1em,
+    aboveskip=1em,
+}
+
+% Define Python language for listings
+\\lstdefinelanguage{Python}{
+    keywords={import, class, def, if, elif, else, return, self, super, torch, nn, F, Tensor, init},
+    morecomment=[l]\\#,
+    morestring=[b]',
+    morestring=[b]",
+    language=Python,
+}
+
+\\title{U-Net Semantic Segmentation Architecture and Optimization}
+\\author{Deep Learning Model Analysis}
+\\date{\\today}
+
+\\begin{document}
+
+\\maketitle
+
+\\begin{abstract}
+The U-Net is a convolutional neural network architecture developed for biomedical image segmentation, characterized by its symmetric contracting (encoder) and expanding (decoder) paths, connected by high-resolution skip connections. This report details the architecture, the governing differential equations used during training (backpropagation), and provides a conceptual PyTorch implementation.
+\\end{abstract}
+
+\\section{U-Net Architecture Overview}
+
+The U-Net architecture is designed for pixel-level semantic segmentation, ensuring the output mask retains the same resolution as the input image.
+
+\\begin{itemize}
+    \\item \\textbf{Contracting Path (Encoder):} Typical convolutional network structure. Consists of repeated blocks of two $3\\times3$ convolutions followed by a ReLU and a $2\\times2$ max pooling operation for downsampling. This path extracts contextual features.
+    \\item \\textbf{Expanding Path (Decoder):} Symmetrically reconstructs the segmentation map. Consists of upsampling operations (often transposed convolutions or bilinear upsampling), followed by concatenation with the corresponding feature maps from the encoder (the skip connection), and two $3\\times3$ convolutions.
+    \\item \\textbf{Skip Connections:} The critical feature. They transfer high-resolution feature information from the encoder directly to the decoder, allowing precise localization of features lost during downsampling.
+\\end{itemize}
+
+\\section{Mathematical Foundation: Differential Equations}
+
+Training the U-Net relies on gradient descent, which requires calculating the gradient of the loss function $J$ with respect to every weight $w$ in the network. This is achieved through backpropagation, which is mathematically an application of the multivariate chain rule (a system of differential equations).
+
+\\subsection{The Convolution Operation}
+The primary building block is the 2D Convolution, which is a linear operation applied across the image plane. The output $O$ at position $(i, j)$ from an input $I$ and kernel $K$ is defined as:
+$$
+O(i, j) = (I * K)(i, j) = \\sum_m \\sum_n I(i-m, j-n) K(m, n)
+$$
+
+\\subsection{Differential Equation for Backpropagation}
+The differential equation that governs how weights are updated is derived from the chain rule. For any weight $w^{(l)}_{ij}$ in layer $l$, the gradient is calculated by multiplying the derivatives of each successive operation from the weight to the final loss $J$:
+$$
+\\frac{\\partial J}{\\partial w^{(l)}} = \\frac{\\partial J}{\\partial z^{(L)}} \\frac{\\partial z^{(L)}}{\\partial a^{(L-1)}} \\cdots \\frac{\\partial a^{(l)}}{\\partial w^{(l)}}
+$$
+where $z$ is the linear activation and $a$ is the non-linear output (after ReLU).
+
+\\subsection{Differential of the Activation Function}
+A key component is the derivative of the Rectified Linear Unit (ReLU) activation function, $f(x) = \\max(0, x)$, which controls gradient flow.
+$$
+\\frac{d}{dx} \\text{ReLU}(x) = \\begin{cases} 1 & \\text{if } x > 0 \\\\ 0 & \\text{if } x \\le 0 \\end{cases}
+$$
+The derivative of the loss function, $\\frac{\\partial J}{\\partial z^{(L)}}$, will be based on the choice of loss (e.g., Dice Loss or Binary Cross-Entropy) and determines the initial error signal propagated backward through this chain of derivatives.
+
+\\section{PyTorch Implementation (Conceptual Structure)}
+
+A modular implementation of the U-Net in PyTorch defines reusable blocks for the encoder and decoder, relying on the built-in convolution and upsampling layers.
+
+\\begin{lstlisting}[language=Python, caption={Conceptual U-Net Structure in PyTorch}]
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+# Reusable Convolution Block: Conv -> ReLU -> Conv -> ReLU
+class DoubleConv(nn.Module):
+    """(Conv -> BN -> ReLU) * 2"""
+    def __init__(self, in_channels, out_channels):
+        super().__init__()
+        self.double_conv = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True)
+        )
+
+    def forward(self, x):
+        return self.double_conv(x)
+
+# U-Net Main Architecture
+class UNet(nn.Module):
+    def __init__(self, n_channels, n_classes):
+        super(UNet, self).__init__()
+        self.n_channels = n_channels
+        self.n_classes = n_classes
+
+        # Encoder (Contracting Path)
+        self.inc = DoubleConv(n_channels, 64)
+        self.down1 = nn.MaxPool2d(2)
+        self.conv1 = DoubleConv(64, 128)
+        
+        # ... (further downsampling layers)
+        
+        # Bottom of the U
+        self.bottom = DoubleConv(512, 1024)
+
+        # Decoder (Expanding Path)
+        self.up4 = nn.ConvTranspose2d(1024, 512, kernel_size=2, stride=2)
+        self.conv4 = DoubleConv(1024, 512) # 512 from bottom + 512 from skip
+        
+        # ... (further upsampling layers)
+
+        # Final Convolution to map channels to classes
+        self.outc = nn.Conv2d(64, n_classes, kernel_size=1)
+
+    def forward(self, x):
+        # Encoder Pass (Saving outputs for skip connections)
+        x1 = self.inc(x)
+        x2 = self.conv1(self.down1(x1))
+        # ...
+
+        # Bottom layer
+        x_bottom = self.bottom(x_last_encoder)
+
+        # Decoder Pass (Concatenating with skip connections)
+        x = self.up4(x_bottom)
+        # The decoder requires padding and concatenation logic for skips
+        # x = torch.cat([x_skip_512, x], dim=1) 
+        x = self.conv4(x)
+        # ...
+
+        logits = self.outc(x)
+        return logits
+\\end{lstlisting}
+
+\\section{Performance and Optimization}
+
+The U-Net architecture is computationally demanding due to the large number of convolutions and the memory requirement for storing intermediate skip connection tensors. Optimization often involves using smaller convolution kernels, deeper batch normalization, and efficient data loading.
+
+\\end{document}
+`;
+            
+            // Create a Blob from the content
+            const blob = new Blob([latexSource], { type: 'text/plain' });
+            
+            // Create a link element
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'unet_segmentation_report.tex'; // Updated filename
+            
+            // Append the element, trigger the click, and remove the element
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Initialize and setup handlers
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTheme(currentTheme);
+            toggleButton.addEventListener('click', toggleTheme);
+        });
+    </script>
+</body>
+</html>

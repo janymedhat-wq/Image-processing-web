@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Denoising & Restoration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'proj-primary': '#0d9488', // Teal 600
+                        'proj-secondary': '#14b8a6', // Teal 500
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --text-color: #1f2937;
+            --background-color: #f9fafb;
+            --card-bg-color: #ffffff;
+            --code-bg-color: #f3f4f6;
+            --accent-color: #0d9488;
+            --border-color: #e5e7eb;
+        }
+
+        body.dark-theme {
+            --text-color: #e5e7eb;
+            --background-color: #111827;
+            --card-bg-color: #1f2937;
+            --code-bg-color: #374151;
+            --accent-color: #14b8a6;
+            --border-color: #374151;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-color);
+            background-color: var(--background-color);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container-box {
+            background-color: var(--card-bg-color);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .code-block {
+            background-color: var(--code-bg-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            font-family: monospace;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            font-size: 0.85rem;
+        }
+
+        #theme-toggle {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 44px;
+            height: 44px;
+            background-color: var(--card-bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-4xl mx-auto relative">
+        <button id="theme-toggle" title="Toggle Theme: Light or Dark">
+            <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        </button>
+
+        <header class="text-center mb-10 pt-16">
+            <h1 class="text-4xl font-extrabold mb-2" style="color: var(--accent-color);">Image Denoising & Restoration</h1>
+            <p class="text-lg text-gray-500">Application of non-local means and CNN-based autoencoders to restore highly degraded or noisy images.</p>
+        </header>
+
+        <section class="mb-8 p-6 container-box">
+            <h2 class="text-2xl font-bold mb-3" style="color: var(--accent-color);">Project Summary</h2>
+            <p class="mb-4">
+                This project focuses on advanced image restoration techniques. The non-local means algorithm leverages the redundancy of information in an image by searching for similar patches globally, not just locally, to compute a denoised pixel value. For severe degradation, a deep Convolutional Neural Network (CNN) autoencoder is trained to learn the noise distribution and map noisy input images to clean outputs, achieving superior performance on complex noise patterns.
+            </p>
+            
+            <button onclick="downloadLatexReport('ImageDenoising')"
+                class="w-full md:w-auto px-6 py-3 font-bold text-white rounded-xl shadow-lg transition-all duration-300 transform hover:scale-[1.02] mt-4"
+                style="background-color: var(--accent-color);">
+                <svg xmlns="http://www.w3.org/2000/svg" class="inline w-5 h-5 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                View Report → (.tex Source)
+            </button>
+        </section>
+
+        <section class="mb-8 p-6 container-box">
+            <h2 class="text-2xl font-bold mb-3" style="color: var(--accent-color);">C++ Snippet: Non-Local Means Weight</h2>
+            <p class="mb-4 text-sm">
+                A core component of Non-Local Means is calculating the similarity weight between two image patches (centered at $p$ and $q$) using Gaussian distance, where $h$ is the filtering parameter.
+            </p>
+            <pre class="code-block">
+// C++ simulation of Non-Local Means weight calculation (simplified)
+
+double calculateWeight(const std::vector&lt;double&gt;&amp; patch_p, 
+                       const std::vector&lt;double&gt;&amp; patch_q, 
+                       double h) {
+    double squared_distance = 0.0;
+    // Assume patches are vectors of pixel intensities
+    for (size_t i = 0; i &lt; patch_p.size(); ++i) {
+        double diff = patch_p[i] - patch_q[i];
+        squared_distance += diff * diff;
+    }
+    
+    // Gaussian weight function: w(p, q) = exp(-dist^2 / h^2)
+    double h_squared = h * h;
+    double weight = std::exp(-squared_distance / h_squared);
+    
+    return weight;
+}
+
+// The denoised pixel I_denoised(p) is a weighted average of pixels I(q)
+// based on these weights w(p, q) across the whole image.
+            </pre>
+        </section>
+    </div>
+
+    <script>
+        const THEMES = ['light', 'dark']; 
+        const body = document.body;
+        const toggleButton = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+
+        function updateThemeIcon(theme) {
+            themeIcon.innerHTML = theme === 'dark' 
+                ? '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>' 
+                : '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+        }
+
+        function applyTheme(theme) {
+            body.className = 'p-4 md:p-8';
+            if (theme === 'dark') {
+                body.classList.add(`dark-theme`);
+            }
+            localStorage.setItem('theme', theme);
+            currentTheme = theme;
+            updateThemeIcon(theme);
+        }
+
+        function toggleTheme() {
+            const currentIndex = THEMES.indexOf(currentTheme);
+            const nextIndex = (currentIndex + 1) % THEMES.length;
+            const nextTheme = THEMES[nextIndex];
+            applyTheme(nextTheme);
+        }
+        
+        function getLatexSource(projectId) {
+            const reportData = {
+                'ImageDenoising': {
+                    title: 'Image Denoising & Restoration Report',
+                    content: `\\documentclass[11pt, a4paper]{article}
+\\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2cm, right=2cm]{geometry}
+\\usepackage{fontspec}
+\\usepackage[english, bidi=basic, provide=*]{babel}
+\\babelprovide[import, onchar=ids fonts]{english}
+\\babelfont{rm}{Noto Sans}
+\\usepackage{amsmath}
+\\usepackage{amssymb}
+\\usepackage{listings}
+\\usepackage{hyperref}
+\\lstset{basicstyle=\\small\\ttfamily, breaklines=true}
+\\title{Image Denoising and Restoration via Non-Local Means and Autoencoders}
+\\author{Computer Vision Group}
+\\date{\\today}
+\\begin{document}
+\\maketitle
+\\section{Introduction to Denoising}
+Image denoising is the process of removing noise from an image while preserving crucial details. Traditional methods like Gaussian or Median filters are limited by their local scope.
+\\section{Non-Local Means (NLM) Algorithm}
+NLM is a sophisticated algorithm where the intensity value at a pixel $p$ is calculated as a weighted average of all other pixels $q$ in the image. The weight $w(p, q)$ reflects the similarity between the pixel patches centered at $p$ and $q$.
+The weight is typically computed using the Gaussian function:
+$$
+w(p, q) = \\frac{1}{Z(p)} \\exp \\left( -\\frac{\\|v(p) - v(q)\\|^2_2}{h^2} \\right)
+$$
+Where $v(p)$ and $v(q)$ are the neighborhood patches, $h$ is the decay parameter, and $Z(p)$ is a normalization constant.
+\\section{CNN Autoencoders for Restoration}
+For more complex noise and degradation, deep learning approaches, specifically U-Net or residual autoencoders, provide a powerful solution. The encoder compresses the noisy input to a latent space, and the decoder reconstructs the clean image.
+\\end{document}
+`
+                }
+            };
+            return reportData[projectId] || { title: "Generic Report", content: "\\documentclass{article}\\begin{document}Report not found.\\end{document}" };
+        }
+
+        function downloadLatexReport(projectId) {
+            const { title, content } = getLatexSource(projectId);
+            const blob = new Blob([content], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = projectId.toLowerCase() + '_report.tex';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTheme(currentTheme);
+            toggleButton.addEventListener('click', toggleTheme);
+        });
+    </script>
+</body>
+</html>

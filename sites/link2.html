@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canny Edge Detection Pipeline</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script> <!-- D3.js for the performance graph -->
+    
+    <!-- Import Google Fonts: Orbitron for headings, Lato for body -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Lato:wght@400;700&display=swap">
+    <style>
+        /* Base styles and variables for Light Theme */
+        :root {
+            --primary-font: 'Orbitron', sans-serif;
+            --secondary-font: 'Lato', sans-serif;
+            --text-color: #1a1a1a;
+            --secondary-text-color: #6b7280;
+            --background-color: #ffffff;
+            --accent-color: #000000;
+            --primary-highlight: #A855F7; /* Purple for code/graph */
+            --code-bg-color: #f3f4f6;
+            --card-bg-color: #f3f4f6;
+            --border-color: #e5e7eb;
+        }
+
+        /* Dark theme variables */
+        body.dark-theme {
+            --text-color: #e5e7eb;
+            --secondary-text-color: #9ca3af;
+            --background-color: #1a1a1a;
+            --accent-color: #f3f4f6;
+            --primary-highlight: #8B5CF6; /* Darker Purple for code/graph */
+            --code-bg-color: #2d3748;
+            --card-bg-color: #2d3748;
+            --border-color: #4b5563;
+        }
+
+        /* Basic reset and typography */
+        body {
+            font-family: var(--secondary-font);
+            color: var(--text-color);
+            background-color: var(--background-color);
+            line-height: 1.6;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1, h2, h3 {
+            font-family: var(--primary-font);
+            font-weight: 700;
+            color: var(--accent-color);
+            transition: color 0.3s ease;
+        }
+
+        .container-box {
+            background-color: var(--card-bg-color);
+            border-radius: 1.5rem;
+            padding: 2.5rem 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .code-block {
+            background-color: var(--code-bg-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            font-family: monospace;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            font-size: 0.85rem;
+        }
+
+        .explanation-box {
+            padding: 1rem;
+            border-left: 4px solid var(--primary-highlight);
+            /* Simplified background for robustness across themes */
+            background-color: var(--code-bg-color); 
+            border-radius: 0 0.5rem 0.5rem 0;
+            margin-bottom: 1rem;
+        }
+        
+        /* Theme Toggle Button Style */
+        #theme-toggle {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 44px;
+            height: 44px;
+            background-color: var(--card-bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+        #theme-toggle:hover {
+            background-color: var(--border-color);
+            color: var(--accent-color);
+        }
+
+        /* D3 Chart Specific Styles */
+        .chart-title {
+            color: var(--accent-color);
+            font-family: var(--primary-font);
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+        }
+        .axis-label {
+            fill: var(--secondary-text-color);
+            font-family: var(--secondary-font);
+            font-size: 0.75rem;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4f46e5',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto relative">
+        <!-- Theme Toggle Button -->
+        <button id="theme-toggle" title="Toggle Theme: Light or Dark">
+            <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Initial state: Sun icon for Light Theme -->
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        </button>
+
+        <!-- Header -->
+        <header class="text-center mb-10 pt-16">
+            <h1 class="text-5xl font-extrabold mb-4 text-center">The Canny Edge Detection Pipeline</h1>
+            <p class="text-xl text-gray-500" style="color: var(--secondary-text-color); font-family: var(--secondary-font);">
+                A multi-platform implementation of the classic five-step image processing algorithm.
+            </p>
+        </header>
+
+        <!-- Performance Graph Section -->
+        <section id="performance" class="mb-12">
+            <div class="container-box">
+                <h2 class="text-2xl font-bold mb-6 text-left" style="color: var(--accent-color);">Pipeline Runtime Contribution (Conceptual)</h2>
+                <p class="text-sm mb-6" style="color: var(--secondary-text-color);">
+                    Conceptual breakdown of the execution time for a typical Canny algorithm run on a 4K image, showing which steps are computationally intensive.
+                </p>
+                <div id="d3-chart-container" class="w-full h-80">
+                    <!-- D3.js chart will be rendered here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Project Overview -->
+        <section id="overview" class="mb-12">
+            <div class="container-box p-8">
+                <h2 class="text-3xl font-bold mb-4" style="color: var(--accent-color);">Pipeline Overview</h2>
+                <p class="mb-4" style="color: var(--text-color);">
+                    Canny Edge Detection is a multi-stage process designed to find a wide range of edges in images while suppressing noise and minimizing false positives. The robustness and elegance of the algorithm make it a foundational component in robotics, medical imaging, and autonomous systems.
+                </p>
+                <h3 class="text-xl font-bold mt-6 mb-2" style="color: var(--accent-color);">The Five Stages:</h3>
+                <ol class="list-decimal list-inside space-y-1 text-sm" style="color: var(--text-color);">
+                    <li>**Gaussian Smoothing:** Noise reduction using a Gaussian filter.</li>
+                    <li>**Gradient Calculation:** Determining edge strength and direction (Sobel/Prewitt filters).</li>
+                    <li>**Non-Maximum Suppression (NMS):** Thinning edges to a single pixel width.</li>
+                    <li>**Double Thresholding:** Classifying pixels as strong, weak, or non-edges.</li>
+                    <li>**Hysteresis Thresholding:** Finalizing edges by linking weak pixels to strong ones.</li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- C++ Implementation Section -->
+        <section id="cpp-code" class="mb-12">
+            <h2 class="text-3xl font-bold mb-4" style="color: var(--accent-color);">1. C++ Implementation (OpenCV)</h2>
+            <p class="mb-6" style="color: var(--secondary-text-color);">
+                In high-performance C++ environments, the optimized `cv::Canny` function abstracts the complex five-step process into a single, highly efficient call, ideal for real-time applications.
+            </p>
+            
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">OpenCV C++ Code:</h3>
+            <pre class="code-block">
+#include &lt;opencv2/opencv.hpp&gt;
+#include &lt;iostream&gt;
+
+using namespace cv;
+using namespace std;
+
+int main() {
+    // Load image
+    Mat image = imread("input_image.jpg", IMREAD_GRAYSCALE);
+    if (image.empty()) {
+        cout &lt;&lt; "Error: Could not load image." &lt;&lt; endl;
+        return -1;
+    }
+
+    Mat detected_edges;
+    int lowThreshold = 50;
+    int highThreshold = 150;
+    int kernel_size = 3;
+
+    // The single, optimized call to Canny
+    // 1. Gaussian is applied internally
+    // 2. Gradient calculation
+    // 3. Non-Max Suppression
+    // 4. Hysteresis Thresholding
+    Canny(image, detected_edges, lowThreshold, highThreshold, kernel_size);
+
+    // Display results
+    imshow("Original Image", image);
+    imshow("Canny Edges", detected_edges);
+    waitKey(0);
+
+    return 0;
+}
+            </pre>
+
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">Code Explanation (C++):</h3>
+            <div class="space-y-4">
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Canny Function Abstraction:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        The core of the C++ implementation is the `Canny()` function. It takes the grayscale input, an output matrix, and two thresholds. The entire pipeline—from smoothing to hysteresis—is executed internally, typically leveraging vectorization and parallelization for speed.
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Threshold Parameters:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        `lowThreshold` (50) and `highThreshold` (150) define the hysteresis boundaries. Edges stronger than `highThreshold` are guaranteed to be edges; edges between the two are kept only if they are connected to strong edges.
+                    </p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Python Implementation Section -->
+        <section id="python-code" class="mb-12">
+            <h2 class="text-3xl font-bold mb-4" style="color: var(--accent-color);">2. Python Implementation (OpenCV)</h2>
+            <p class="mb-6" style="color: var(--secondary-text-color);">
+                Python provides similar access to the highly optimized C++ backend via the `cv2` library, making the code clean and readable for prototyping and script-based analysis.
+            </p>
+            
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">OpenCV Python Code:</h3>
+            <pre class="code-block">
+import cv2
+import numpy as np
+
+# Load the image in grayscale
+image = cv2.imread('input_image.jpg', cv2.IMREAD_GRAYSCALE)
+
+if image is None:
+    print("Error: Could not load image.")
+    exit()
+
+# Define Canny parameters
+low_threshold = 50
+high_threshold = 150
+
+# Apply Canny Edge Detector
+# The cv2.Canny function encapsulates the full pipeline
+edges = cv2.Canny(image, low_threshold, high_threshold)
+
+# Display results
+cv2.imshow('Original Image', image)
+cv2.imshow('Canny Edges', edges)
+cv2.waitKey(0)
+cv2.destroyAllWindows()
+            </pre>
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">Code Explanation (Python):</h3>
+            <div class="space-y-4">
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Readability and Libraries:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        The Python version is nearly identical in function call structure to C++, benefiting from the `opencv-python` bindings. It uses `numpy` implicitly for efficient matrix handling.
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Grayscale Requirement:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        Both OpenCV implementations require the image to be converted to grayscale first (`cv2.IMREAD_GRAYSCALE` or `IMREAD_GRAYSCALE`), as the gradient calculation is typically performed on single-channel intensity data.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- MATLAB Implementation Section -->
+        <section id="matlab-code" class="mb-12">
+            <h2 class="text-3xl font-bold mb-4" style="color: var(--accent-color);">3. MATLAB Implementation (Image Processing Toolbox)</h2>
+            <p class="mb-6" style="color: var(--secondary-text-color);">
+                MATLAB is the standard for fast numerical analysis and research prototyping. Its `edge` function allows direct specification of the Canny method, offering a simple interface with powerful underlying algorithms.
+            </p>
+            
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">MATLAB Code:</h3>
+            <pre class="code-block">
+% Load image and convert to double precision
+I = imread('input_image.jpg');
+I_gray = rgb2gray(I); % Convert to grayscale
+
+% Define sensitivity thresholds
+T_low = 0.05;
+T_high = 0.15;
+Threshold = [T_low, T_high];
+
+% Apply Canny Edge Detection
+% Note: MATLAB thresholds are often normalized [0, 1]
+BW = edge(I_gray, 'canny', Threshold, 1.5); 
+
+% Display results
+figure;
+subplot(1, 2, 1);
+imshow(I_gray);
+title('Original Grayscale');
+
+subplot(1, 2, 2);
+imshow(BW);
+title('Canny Edges (MATLAB)');
+            </pre>
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">Code Explanation (MATLAB):</h3>
+            <div class="space-y-4">
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">The `edge` Function:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        The `edge` function is the equivalent of OpenCV's `Canny`. The second argument specifies the method (`'canny'`).
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Normalized and Sigma Parameters:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        MATLAB often uses normalized thresholds (0.0 to 1.0) for floating-point images. The optional fourth parameter, `1.5` in this case, represents $\sigma$ (sigma) of the Gaussian filter, controlling the degree of smoothing.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- PyTorch Implementation Section -->
+        <section id="pytorch-code" class="mb-12">
+            <h2 class="text-3xl font-bold mb-4" style="color: var(--accent-color);">4. PyTorch Implementation (Tensor-Based)</h2>
+            <p class="mb-6" style="color: var(--secondary-text-color);">
+                Implementing Canny in PyTorch requires manually defining the convolution kernels and tensor logic. This approach is valuable for integrating edge detection directly into a neural network's graph (e.g., for loss functions) or for running purely on GPU hardware via tensor operations.
+            </p>
+            
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">PyTorch Code (Conceptual Kernel Operations):</h3>
+            <pre class="code-block">
+import torch
+import torch.nn.functional as F
+# Assume grayscale image 'img_tensor' loaded and normalized (1, 1, H, W)
+
+def canny_pytorch(img_tensor):
+    # --- Step 1: Gaussian Smoothing (Conceptual) ---
+    # Kernel definition (e.g., 5x5 Gaussian)
+    gaussian_kernel = torch.ones(1, 1, 5, 5) / 25.0 
+    
+    # Apply convolution for smoothing
+    smoothed = F.conv2d(img_tensor, gaussian_kernel, padding=2)
+
+    # --- Step 2: Gradient Calculation (Sobel Filter) ---
+    sobel_x = torch.tensor([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], 
+                           dtype=torch.float32).view(1, 1, 3, 3)
+    sobel_y = torch.tensor([[1, 2, 1], [0, 0, 0], [-1, -2, -1]], 
+                           dtype=torch.float32).view(1, 1, 3, 3)
+    
+    grad_x = F.conv2d(smoothed, sobel_x, padding=1)
+    grad_y = F.conv2d(smoothed, sobel_y, padding=1)
+    
+    # Magnitude: sqrt(Gx^2 + Gy^2)
+    magnitude = torch.sqrt(grad_x.pow(2) + grad_y.pow(2))
+    
+    # Direction: atan2(Gy, Gx) - used for NMS
+    direction = torch.atan2(grad_y, grad_x)
+    
+    # --- Steps 3, 4, 5 (NMS, Thresholding, Hysteresis) require complex 
+    #     manual tensor logic and are omitted for brevity. ---
+    
+    return magnitude # Return magnitude as conceptual output
+            </pre>
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">Code Explanation (PyTorch):</h3>
+            <div class="space-y-4">
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Convolutional Kernels:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        In PyTorch, all filtering operations are implemented as 2D convolutions (`F.conv2d`). We define the Gaussian, Sobel X, and Sobel Y kernels as fixed tensors and apply them using the standard convolution function.
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Gradient Magnitude and Direction:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        The magnitude is calculated using element-wise tensor power and square root. The direction, critical for the NMS step, is calculated using `torch.atan2`. This demonstrates how PyTorch handles the mathematical foundation of the pipeline using GPU-accelerated tensor math.
+                    </p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Footer / Back Link -->
+        <footer class="text-center py-8">
+            <a href="index.html" class="inline-block px-6 py-3 text-lg font-semibold rounded-full transition-all duration-200" style="background-color: var(--primary-highlight); color: var(--background-color);">
+                ← Back to Portfolio
+            </a>
+        </footer>
+    </div>
+
+    <!-- JavaScript for Theme and D3 Chart -->
+    <script>
+        const THEMES = ['light', 'dark']; 
+        const body = document.body;
+        const toggleButton = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+
+        // Helper function to get the current computed value of a CSS variable
+        function getCssVar(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        // Function to set the visual theme
+        function applyTheme(theme) {
+            body.className = 'p-4 md:p-8';
+            if (theme === 'dark') {
+                body.classList.add(`dark-theme`);
+            }
+            localStorage.setItem('theme', theme);
+            currentTheme = theme;
+            updateThemeIcon(theme);
+            renderPerformanceChart(); // Re-render chart on theme change
+        }
+
+        function toggleTheme() {
+            const currentIndex = THEMES.indexOf(currentTheme);
+            const nextIndex = (currentIndex + 1) % THEMES.length;
+            const nextTheme = THEMES[nextIndex];
+            applyTheme(nextTheme);
+        }
+
+        // Function to update the icon based on the current theme
+        function updateThemeIcon(theme) {
+            themeIcon.innerHTML = '';
+            let svgContent = '';
+            if (theme === 'dark') {
+                svgContent = '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>';
+            } else {
+                svgContent = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+            }
+            themeIcon.innerHTML = svgContent;
+        }
+
+        // --- D3.js Chart Rendering ---
+        function renderPerformanceChart() {
+            const container = d3.select("#d3-chart-container");
+            container.html(""); // Clear existing chart
+
+            const data = [
+                { step: "1. Gaussian Smoothing", ms: 25 },
+                { step: "2. Gradient Calculation", ms: 15 },
+                { step: "3. Non-Max Suppression (NMS)", ms: 35 },
+                { step: "4. Hysteresis Thresholding", ms: 10 }
+            ];
+
+            const margin = { top: 20, right: 20, bottom: 40, left: 140 }; // Increased left margin
+            const containerWidth = container.node().clientWidth;
+            const containerHeight = container.node().clientHeight;
+            const width = containerWidth - margin.left - margin.right;
+            const height = containerHeight - margin.top - margin.bottom;
+
+            const svg = container.append("svg")
+                .attr("width", containerWidth)
+                .attr("height", containerHeight)
+                .append("g")
+                .attr("transform", `translate(${margin.left},${margin.top})`);
+
+            const x = d3.scaleLinear()
+                .domain([0, d3.max(data, d => d.ms) + 10])
+                .nice()
+                .range([0, width]);
+
+            const y = d3.scaleBand()
+                .domain(data.map(d => d.step))
+                .range([height, 0])
+                .padding(0.4);
+
+            const accentColor = getCssVar('--primary-highlight');
+            const textColor = getCssVar('--text-color');
+            const secondaryTextColor = getCssVar('--secondary-text-color');
+
+            // X-axis
+            svg.append("g")
+                .attr("transform", `translate(0,${height})`)
+                .call(d3.axisBottom(x).ticks(5))
+                .selectAll("text")
+                .attr("class", "axis-label")
+                .style("fill", secondaryTextColor);
+
+            // Y-axis
+            svg.append("g")
+                .call(d3.axisLeft(y).tickSizeOuter(0))
+                .selectAll("text")
+                .attr("class", "axis-label")
+                .style("fill", textColor); // Keep step names readable
+
+            // X-axis label
+            svg.append("text")
+                .attr("class", "axis-label")
+                .attr("x", width / 2)
+                .attr("y", height + margin.bottom - 5)
+                .style("text-anchor", "middle")
+                .style("fill", textColor)
+                .text("Execution Time (ms)");
+
+            // Bars (Horizontal)
+            svg.selectAll(".bar")
+                .data(data)
+                .enter().append("rect")
+                .attr("class", "bar")
+                .attr("x", 0)
+                .attr("y", d => y(d.step))
+                .attr("height", y.bandwidth())
+                .attr("width", 0) // Start width at 0 for animation
+                .attr("fill", accentColor)
+                .attr("rx", 5) // Rounded corners
+                .attr("ry", 5)
+                .transition() // Animation
+                .duration(1000)
+                .attr("width", d => x(d.ms));
+
+            // MS Labels inside the bars
+            svg.selectAll(".bar-label")
+                .data(data)
+                .enter().append("text")
+                .attr("class", "bar-label")
+                .attr("x", d => x(d.ms) - 10) // Position near the end of the bar
+                .attr("y", d => y(d.step) + y.bandwidth() / 2 + 5)
+                .attr("text-anchor", "end")
+                .style("fill", "white")
+                .style("font-weight", "bold")
+                .style("font-size", "0.9rem")
+                .text(d => `${d.ms} ms`);
+        }
+
+        // Initialize and setup handlers
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Initialize Theme
+            applyTheme(currentTheme);
+            toggleButton.addEventListener('click', toggleTheme);
+
+            // 2. Initial Chart Render
+            renderPerformanceChart();
+
+            // 3. Handle window resize to keep D3 chart responsive
+            window.addEventListener('resize', renderPerformanceChart);
+        });
+    </script>
+</body>
+</html>

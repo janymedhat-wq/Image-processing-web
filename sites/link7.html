@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCR Monograph</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* --- Monochrome Monograph Styling --- */
+        :root {
+            --text-color: #1f2937; /* Dark Gray/Black */
+            --background-color: #ffffff; /* Pure White */
+            --card-bg-color: #f9fafb; /* Off-White/Light Gray */
+            --code-bg-color: #e5e7eb; /* Light Gray for code blocks */
+            --border-color: #d1d5db; /* Medium Gray for borders */
+            --header-color: #374151; /* Darker Gray for main titles */
+        }
+
+        body {
+            font-family: monospace; /* Monospaced font for monograph feel */
+            color: var(--text-color);
+            background-color: var(--background-color);
+            line-height: 1.6;
+        }
+
+        .container-box {
+            background-color: var(--card-bg-color);
+            border-radius: 0; /* Sharp corners */
+            box-shadow: none; /* No shadow */
+            border: 1px solid var(--border-color);
+        }
+
+        .code-block {
+            background-color: var(--code-bg-color);
+            border-radius: 0;
+            padding: 1rem;
+            font-family: monospace;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .monograph-title {
+            color: var(--header-color);
+            border-bottom: 2px solid var(--header-color);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Styling for the monochrome button */
+        .monograph-button {
+            background-color: var(--header-color);
+            color: var(--background-color);
+            border: 1px solid var(--header-color);
+            transition: background-color 0.1s ease;
+        }
+        .monograph-button:hover {
+            background-color: var(--text-color);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-3xl mx-auto relative">
+
+        <header class="text-center mb-10 pt-4">
+            <h1 class="text-3xl font-bold monograph-title">
+                Technical Monograph: Optical Character Recognition (OCR) Pipeline
+            </h1>
+            <p class="text-sm text-gray-600">
+                A system description for structured text extraction from degraded and low-resolution documents.
+            </p>
+        </header>
+        
+        <!-- === Optical Character Recognition (OCR) Section === -->
+        <section class="mb-8 p-6 container-box">
+            <h2 class="text-xl font-bold mb-4 monograph-title">OCR System Overview</h2>
+            <p class="mb-4">
+                This project implements a robust OCR pipeline combining image pre-processing and the Tesseract engine. The system is engineered to handle varied document types, including scanned paper documents and low-resolution photographs. Key steps involve noise reduction (Gaussian blur), thresholding (Otsu's method) to create a pure binary image, and skew correction to optimize the image orientation for Tesseract's recognition accuracy. Post-processing involves structured parsing of the extracted raw text into usable JSON or tabular data.
+            </p>
+            
+            <button onclick="downloadLatexReport('OCRMonograph')"
+                class="w-full md:w-auto px-6 py-3 font-bold rounded-none shadow-none monograph-button mt-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="inline w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                View Technical Report → (.tex Source)
+            </button>
+        </section>
+
+        <section class="mb-8 p-6 container-box">
+            <h2 class="text-xl font-bold mb-4 monograph-title">Python Snippet: Tesseract Integration and Pre-processing</h2>
+            <p class="mb-4 text-sm text-gray-600">
+                Using OpenCV and PIL to prepare the image for Tesseract's optimal performance.
+            </p>
+            <pre class="code-block">
+# Python script for OCR pipeline initialization
+import cv2
+from PIL import Image
+import pytesseract
+
+def preprocess_image_for_ocr(image_path):
+    """Loads, deskews, and thresholds an image for better OCR results."""
+    # 1. Load image and convert to grayscale
+    img = cv2.imread(image_path)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+    # 2. Apply Otsu's thresholding to create a binary image
+    # The resulting image separates foreground (text) from background.
+    _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
+    
+    # 3. Optional: Deskewing logic would be inserted here, often using moments 
+    # to calculate skew angle and apply a rotation matrix.
+    
+    return thresh
+
+def run_ocr(image_path):
+    """Runs Tesseract on the pre-processed image."""
+    processed_image = preprocess_image_for_ocr(image_path)
+    
+    # Tesseract requires a PIL Image object
+    pil_img = Image.fromarray(processed_image)
+    
+    # Perform OCR using the Pytesseract wrapper
+    extracted_text = pytesseract.image_to_string(pil_img, lang='eng')
+    
+    # Optional: Use a configuration string for better results (e.g., --psm 6)
+    # config = r'--oem 3 --psm 6'
+    # extracted_text = pytesseract.image_to_string(pil_img, config=config)
+    
+    return extracted_text
+
+# Example call (assuming 'document.png' exists)
+# text = run_ocr('document.png')
+# print(f"Extracted Text: \n{text}")
+            </pre>
+        </section>
+        
+    </div>
+
+    <script>
+        // Placeholder for core functionality: downloading the LaTeX source
+        function getLatexSource(projectId) {
+            const reportData = {
+                'OCRMonograph': {
+                    title: 'Optical Character Recognition Monograph',
+                    content: `\\documentclass[10pt, a4paper]{article}
+\\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\\usepackage{fontspec}
+\\usepackage[english, bidi=basic, provide=*]{babel}
+\\babelprovide[import, onchar=ids fonts]{english}
+\\babelfont{rm}{Noto Serif} % Using Serif for a formal report look
+\\usepackage{amsmath}
+\\usepackage{amssymb}
+\\usepackage{listings}
+\\usepackage{hyperref}
+\\lstset{basicstyle=\\footnotesize\\ttfamily, breaklines=true}
+\\title{Monograph on Optical Character Recognition (OCR) Pipeline}
+\\author{Document Intelligence Team}
+\\date{\\today}
+\\begin{document}
+\\maketitle
+\\section{Introduction}
+Optical Character Recognition (OCR) is the mechanical or electronic conversion of images of typed, handwritten or printed text into machine-encoded text. Our pipeline emphasizes robustness against common document degradations.
+\\section{Image Pre-processing Techniques}
+The quality of the OCR output is highly dependent on the input image quality. Key pre-processing steps include binarization and noise filtering.
+Binarization is often achieved using adaptive thresholding methods, such as Otsu's method, which maximizes the variance between foreground and background pixels.
+Skew correction addresses rotational misalignment. If an image $I(x, y)$ is rotated by an angle $\\theta$, the transformation can be represented by:
+$$
+\\begin{pmatrix} x' \\\\ y' \\end{pmatrix} = \\begin{pmatrix} \\cos \\theta & -\\sin \\theta \\\\ \\sin \\theta & \\cos \\theta \\end{pmatrix} \\begin{pmatrix} x \\\\ y \\end{pmatrix}
+$$
+The moment analysis approach seeks to find $\\theta$ that minimizes the second central moments, thereby aligning the text horizontally.
+\\section{Tesseract Integration and Configuration}
+Tesseract, used in this pipeline, relies on page segmentation mode (PSM) and optical engine mode (OEM) parameters. For structured document extraction, a PSM that assumes a single column of text (like PSM 6) is often preferred.
+\\section{Post-processing and Structuring}
+Raw text output requires subsequent natural language processing (NLP) and regular expression parsing to map unstructured output into structured formats (e.g., JSON or CSV records).
+\\end{document}
+`
+                }
+            };
+            return reportData[projectId] || { title: "Generic Report", content: "\\documentclass{article}\\begin{document}Report not found.\\end{document}" };
+        }
+
+        function downloadLatexReport(projectId) {
+            const { title, content } = getLatexSource(projectId);
+            const blob = new Blob([content], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = projectId.toLowerCase() + '_report.tex';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>

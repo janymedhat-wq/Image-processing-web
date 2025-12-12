@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Processing & Computer Vision Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" type="image/x-icon" href="cat-bf.png">
+    <!-- Import NEW Google Fonts: Orbitron for headings, Lato for body and descriptions -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Lato:wght@400;700&display=swap">
+    <style>
+        /* Base styles and variables for Light Theme */
+        :root {
+            --primary-font: 'Orbitron', sans-serif;
+            --secondary-font: 'Lato', sans-serif;
+            --text-color: #1a1a1a;
+            --secondary-text-color: #6b7280;
+            --background-color: #ffffff;
+            --accent-color: #000000;
+            --hover-color: #ffffff;
+            --hover-bg-color: #000000;
+            --border-color: #e5e7eb;
+            --card-bg-color: #f3f4f6;
+            --card-hover-bg-color: #e5e7eb;
+            /* New variable for button hover */
+            --button-hover-bg-color: #4b5563;
+        }
+
+        /* Dark theme variables */
+        body.dark-theme {
+            --text-color: #e5e7eb;
+            --secondary-text-color: #9ca3af;
+            --background-color: #1a1a1a;
+            --accent-color: #f3f4f6;
+            --hover-color: #000000;
+            --hover-bg-color: #ffffff;
+            --border-color: #4b5563;
+            --card-bg-color: #2d3748;
+            --card-hover-bg-color: #4a5568;
+            /* New variable for button hover */
+            --button-hover-bg-color: #f3f4f6;
+        }
+
+        /* Basic reset and typography */
+        body {
+            font-family: var(--secondary-font);
+            color: var(--text-color);
+            background-color: var(--background-color);
+            margin: 0;
+            padding: 0;
+            cursor: none;
+            overflow-x: hidden;
+            line-height: 1.6;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        h1, h2, h3 {
+            font-family: var(--primary-font);
+            font-weight: 700;
+            color: var(--accent-color);
+            transition: color 0.3s ease;
+        }
+
+        /* --- Custom Mouse Cursor --- */
+        .cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            background-color: rgba(107, 114, 128, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            transition: width 0.3s ease, height 0.3s ease, background-color 0.3s ease, transform 0.1s ease;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+        .cursor.active {
+            width: 40px;
+            height: 40px;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+        @media (pointer: coarse) {
+            .cursor {
+                display: none;
+            }
+        }
+        
+        /* --- General Section Styling --- */
+        .tech-section {
+            padding: 4rem 1rem;
+            text-align: center;
+        }
+
+        .gallery-section {
+            padding: 2rem 1rem 6rem 1rem;
+            text-align: center;
+        }
+
+        .tech-box, .gallery-box {
+            background-color: var(--card-bg-color);
+            border-radius: 1.5rem;
+            padding: 2.5rem 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+            position: relative;
+        }
+
+        /* Technology Stack Items */
+        .tech-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            padding: 0.5rem;
+        }
+        .tech-item:hover {
+            transform: translateY(-5px) scale(1.05);
+            opacity: 0.9;
+        }
+
+        /* Gallery Project Card Styling */
+        .gallery-item {
+            background-color: var(--background-color);
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.3s;
+            display: flex;
+            flex-direction: column;
+            height: auto;
+        }
+        .gallery-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Thumbnail Image Style */
+        .project-thumbnail {
+            width: 100%;
+            height: 200px; /* Fixed height for thumbnails */
+            object-fit: cover; /* Cover the area, cropping if necessary */
+            border-bottom: 1px solid var(--border-color);
+            display: block;
+        }
+        /* Fallback for broken thumbnails */
+        .project-thumbnail.broken {
+            background-color: var(--card-hover-bg-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--secondary-text-color);
+            font-size: 0.8rem;
+            font-family: var(--secondary-font);
+            text-align: center;
+            padding: 1rem;
+            line-height: 1.2;
+        }
+        .project-thumbnail.broken::before {
+            content: "Image Processing Mockup Failed to Load";
+        }
+
+        .project-info {
+            padding: 1rem;
+            text-align: left;
+            border-top: 1px solid transparent; /* Keeps design clean */
+        }
+
+        /* Hover style for the 'Visit Site' button */
+        .visit-button:hover {
+            opacity: 0.9;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            background-color: var(--button-hover-bg-color) !important;
+            color: var(--accent-color) !important;
+        }
+        /* End Gallery Styles */
+
+        /* Icon Styling */
+        .tech-icon-container {
+            width: 72px;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background-color: var(--background-color);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            transition: background-color 0.3s;
+        }
+
+        .tech-icon-img {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
+            transition: filter 0.3s, opacity 0.3s;
+        }
+
+        .tech-name {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-color);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        /* Theme Toggle Button Style */
+        #theme-toggle {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 44px;
+            height: 44px;
+            background-color: var(--card-bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+        #theme-toggle:hover {
+            background-color: var(--card-hover-bg-color);
+            color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        @media (max-width: 768px) {
+            .tech-section { padding: 2rem 0; }
+            .tech-box, .gallery-box { padding: 1.5rem 0.5rem; }
+            #theme-toggle { top: 0.75rem; right: 0.75rem; }
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4f46e5',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="p-4 md:p-8">
+    <!-- Removed: Particle Canvas Background -->
+
+    <!-- Custom Cursor -->
+    <div class="cursor"></div>
+
+    <div class="max-w-7xl mx-auto relative">
+        <!-- Theme Toggle Button (Interactive Element for Cursor) -->
+        <button id="theme-toggle" class="interactive-element" title="Toggle Theme: Light or Dark">
+            <!-- Icon is dynamically set by JS based on current theme -->
+            <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Initial state: Sun icon for Light Theme -->
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        </button>
+
+        <!-- Header -->
+        <header class="text-center mb-8 md:mb-12 pt-8">
+            <h1 class="text-4xl font-extrabold mb-2">Image Processing & Computer Vision</h1>
+            <p class="text-xl text-gray-500" style="color: var(--secondary-text-color); font-family: var(--secondary-font);">Specialized tools for analysis, transformation, and automated interpretation of visual data.</p>
+        </header>
+
+        <!-- Core Technologies Section -->
+        <section id="tech" class="tech-section">
+            <div class="tech-box">
+                <!-- Responsive Grid (16 Logos) -->
+                <div id="tech-grid" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-6 sm:gap-8">
+                    <!-- Technology cards will be generated here -->
+                </div>
+            </div>
+        </section>
+
+                <!-- Simulation Projects Section -->
+        <section id="website-gallery" class="gallery-section">
+            <h2 class="text-3xl font-extrabold mb-6">Vision Projects & Applications</h2>
+            <p class="text-lg mb-8" style="color: var(--secondary-text-color); font-family: var(--secondary-font);">10 showcases of foundational image processing techniques and advanced computer vision systems.</p>
+
+            <div class="gallery-box">
+                <!-- Responsive Grid for Gallery (10 Boxes) -->
+                <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Image Processing project cards will be generated here -->
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- JavaScript for the custom cursor, theme logic, logo generation, gallery generation, and particle system -->
+    <script>
+        // --- Technology Data (16 Image Processing/Vision Logos) ---
+        const technologies = [
+            // Core Libraries & Frameworks
+            { name: "OpenCV", imageURL: 'https://placehold.co/100x100/34D399/ffffff?text=CV', category: 'Library' },
+            { name: "Pillow (PIL)", imageURL: 'https://placehold.co/100x100/FBBF24/000000?text=PIL', category: 'Library' },
+            { name: "Scikit-Image", imageURL: 'https://placehold.co/100x100/60A5FA/ffffff?text=SKI', category: 'Library' },
+            { name: "NumPy/SciPy", imageURL: 'https://placehold.co/100x100/8B5CF6/ffffff?text=NUM', category: 'Core' },
+
+            // Deep Learning Vision
+            { name: "TensorFlow", imageURL: 'https://placehold.co/100x100/F472B6/ffffff?text=TF', category: 'Deep Learning' },
+            { name: "PyTorch", imageURL: 'https://placehold.co/100x100/E11D48/ffffff?text=PT', category: 'Deep Learning' },
+            { name: "Keras", imageURL: 'https://placehold.co/100x100/9CA3AF/ffffff?text=KERAS', category: 'Deep Learning' },
+            { name: "YOLO (CV Model)", imageURL: 'https://placehold.co/100x100/FCD34D/000000?text=YOLO', category: 'Models' },
+
+            // Performance & Languages
+            { name: "CUDA", imageURL: 'https://placehold.co/100x100/3B82F6/ffffff?text=CUDA', category: 'HPC' },
+            { name: "OpenCL", imageURL: 'https://placehold.co/100x100/10B981/ffffff?text=CL', category: 'HPC' },
+            { name: "Python", imageURL: 'https://placehold.co/100x100/FBBF24/000000?text=PY', category: 'Language' },
+            { name: "C++ (for Real-time)", imageURL: 'https://placehold.co/100x100/1F2937/ffffff?text=CPP', category: 'Language' },
+
+            // Specialized & Tools
+            { name: "SimpleITK", imageURL: 'https://placehold.co/100x100/EC4899/ffffff?text=ITK', category: 'Medical' },
+            { name: "Tesseract OCR", imageURL: 'https://placehold.co/100x100/6D28D9/ffffff?text=OCR', category: 'Recognition' },
+            { name: "Hough Transform", imageURL: 'https://placehold.co/100x100/6EE7B7/000000?text=HT', category: 'Algorithm' },
+            { name: "Matplotlib", imageURL: 'https://placehold.co/100x100/D1D5DB/000000?text=MPL', category: 'Visualization' },
+        ];
+
+        // --- Image Processing Project Data (10 Boxes) ---
+        const websiteProjects = [
+            {
+                name: "Real-time Object Tracking",
+                url: "sites/link1.html", // Placeholder URL
+                description: "Implementation of a high-speed YOLOv8 model for multi-object detection and tracking in video streams.",
+                thumbnailURL: "projects/Figure_1.png"
+            },
+            {
+                name: "Canny Edge Detection Pipeline",
+                url: "sites/link2.html",
+                description: "A complete image processing pipeline featuring Gaussian smoothing, gradient calculation, and non-max suppression.",
+                thumbnailURL: "https://placehold.co/300x200/FCD34D/000000?text=EDGE+DETECTION"
+            },
+            {
+                name: "U-Net Semantic Segmentation",
+                url: "sites/link3.html",
+                description: "Deep learning model (U-Net) used for pixel-level semantic segmentation of aerial and medical imagery.",
+                thumbnailURL: "https://placehold.co/300x200/60A5FA/ffffff?text=SEGMENTATION+U-NET"
+            },
+            {
+                name: "Image Denoising & Restoration",
+                url: "sites/link4.html",
+                description: "Application of non-local means and CNN-based autoencoders to restore highly degraded or noisy images.",
+                thumbnailURL: "https://placehold.co/300x200/E11D48/ffffff?text=IMAGE+RESTORATION"
+            },
+            {
+                name: "Facial Recognition System",
+                url: "sites/link5.html",
+                description: "End-to-end system using MTCNN for face detection and FaceNet for high-accuracy identity verification.",
+                thumbnailURL: "https://placehold.co/300x200/34D399/000000?text=FACE+RECOGNITION"
+            },
+            {
+                name: "Medical Image Analysis (CT)",
+                url: "sites/link6.html",
+                description: "3D visualization and quantitative analysis of CT scans, focusing on automated tumor detection using SimpleITK.",
+                thumbnailURL: "https://placehold.co/300x200/EC4899/ffffff?text=MEDICAL+IMAGING"
+            },
+            {
+                name: "Optical Character Recognition (OCR)",
+                url: "sites/link7.html",
+                description: "A Python/Tesseract pipeline for extracting structured text from scanned documents and low-resolution photos.",
+                thumbnailURL: "https://placehold.co/300x200/9CA3AF/000000?text=TESSERACT+OCR"
+            },
+            {
+                name: "High Dynamic Range (HDR) Synthesis",
+                url: "sites/link8.html",
+                description: "Implementation of exposure fusion and tone mapping algorithms to create high-contrast images from multiple LDR inputs.",
+                thumbnailURL: "https://placehold.co/300x200/8B5CF6/ffffff?text=HDR+SYNTHESIS"
+            },
+            {
+                name: "Motion Estimation (Optical Flow)",
+                url: "sites/link9.html",
+                description: "Lucas-Kanade and Farneback optical flow implementation for dense and sparse motion vector visualization in video.",
+                thumbnailURL: "https://placehold.co/300x200/F472B6/ffffff?text=OPTICAL+FLOW"
+            },
+            {
+                name: "Panorama Stitching",
+                url: "sites/link10.html",
+                description: "Image alignment and stitching using SIFT/SURF feature matching and RANSAC homography to create seamless panoramas.",
+                thumbnailURL: "https://placehold.co/300x200/2D3748/ffffff?text=PANORAMA+STITCHING"
+            },
+        ];
+
+        // --- Theme and Cursor Logic ---
+        const THEMES = ['light', 'dark']; // Only light and dark modes remaining
+        const body = document.body;
+        const toggleButton = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+
+        // Function to set the visual theme
+        function applyTheme(theme) {
+            body.className = 'p-4 md:p-8'; // Reset classes, keep padding
+            if (theme === 'dark') { // Only add class if dark
+                body.classList.add(`dark-theme`);
+            }
+            localStorage.setItem('theme', theme);
+            currentTheme = theme;
+            updateThemeIcon(theme);
+        }
+
+        // Function to cycle through themes
+        function toggleTheme() {
+            const currentIndex = THEMES.indexOf(currentTheme);
+            const nextIndex = (currentIndex + 1) % THEMES.length;
+            const nextTheme = THEMES[nextIndex];
+            applyTheme(nextTheme);
+        }
+
+        // Function to update the icon based on the current theme
+        function updateThemeIcon(theme) {
+            themeIcon.innerHTML = ''; // Clear existing icon
+            let svgContent = '';
+
+            if (theme === 'dark') {
+                // Moon icon for dark theme
+                svgContent = '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>';
+                themeIcon.title = "Toggle Theme: Dark Mode Active";
+            } else {
+                // Sun icon for light theme
+                svgContent = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+                themeIcon.title = "Toggle Theme: Light Mode Active";
+            }
+            themeIcon.innerHTML = svgContent;
+        }
+        
+        // --- UI Element Creation Functions (Same as before) ---
+        // Function to create a Technology Stack card
+        function createLogoCard(tech) {
+            const card = document.createElement('div');
+            card.className = 'tech-item interactive-element';
+
+            const iconContainer = document.createElement('div');
+            iconContainer.className = 'tech-icon-container';
+
+            const img = document.createElement('img');
+            img.className = 'tech-icon-img';
+            img.src = tech.imageURL;
+            img.alt = `${tech.name} Logo`;
+
+            // Essential fallback for broken images
+            img.onerror = function() {
+                this.onerror = null;
+                this.src = 'https://placehold.co/100x100/6b7280/ffffff?text=LOGO'; // Fallback
+            };
+
+            iconContainer.appendChild(img);
+
+            const name = document.createElement('p');
+            name.className = 'tech-name';
+            name.textContent = tech.name;
+
+            card.appendChild(iconContainer);
+            card.appendChild(name);
+            return card;
+        }
+
+        // Function to create a Simulation Project card with a thumbnail
+        function createGalleryCard(project) {
+            const card = document.createElement('div');
+            card.className = 'gallery-item interactive-element';
+
+            // ADDED: Title attribute for the browser's native pop-up/tooltip on hover
+            card.title = `${project.name}: ${project.description} (Click to view details)`;
+
+            // 1. Thumbnail Image Area
+            const thumbnailImg = document.createElement('img');
+            thumbnailImg.className = 'project-thumbnail rounded-t-xl';
+            thumbnailImg.src = project.thumbnailURL;
+            thumbnailImg.alt = `Thumbnail for ${project.name}`;
+            thumbnailImg.loading = 'lazy'; // For performance
+
+            // Fallback for broken thumbnail images
+            thumbnailImg.onerror = function() {
+                this.onerror = null; // Prevent infinite loop
+                this.src = ''; // Clear broken image src
+                this.classList.add('broken'); // Add class for styling the fallback text
+            };
+
+            // 2. Project Info and Link
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'project-info';
+
+            const nameLink = document.createElement('a');
+            nameLink.href = project.url;
+            nameLink.target = '_blank';
+            nameLink.className = 'text-xl font-bold tracking-wider hover:underline block mb-2'
+            nameLink.style.fontFamily = 'var(--primary-font)'; /* Uses Orbitron */
+            nameLink.style.color = 'var(--accent-color)';
+            nameLink.textContent = project.name;
+            nameLink.setAttribute('role', 'link');
+
+            const descP = document.createElement('p');
+            descP.className = 'text-sm mb-4';
+            descP.style.color = 'var(--secondary-text-color)';
+            descP.style.fontFamily = 'var(--secondary-font)'; /* Uses Lato */
+            descP.textContent = project.description;
+
+            const visitButton = document.createElement('a');
+            visitButton.href = project.url;
+            visitButton.target = '_blank';
+            // ADDED: visit-button class for custom hover styles
+            visitButton.className = 'visit-button inline-block px-4 py-2 text-xs font-semibold uppercase rounded-full transition-all duration-200'
+            visitButton.style.backgroundColor = 'var(--accent-color)';
+            visitButton.style.color = 'var(--hover-color)';
+            visitButton.textContent = 'View Report →';
+            visitButton.setAttribute('role', 'button');
+
+            infoDiv.appendChild(nameLink);
+            infoDiv.appendChild(descP);
+            infoDiv.appendChild(visitButton);
+
+            card.appendChild(thumbnailImg); // Add thumbnail first
+            card.appendChild(infoDiv);
+
+            return card;
+        }
+
+        // Initialize and setup handlers
+        document.addEventListener('DOMContentLoaded', () => {
+            const cursor = document.querySelector('.cursor');
+            const techGridContainer = document.getElementById('tech-grid');
+            const galleryGridContainer = document.getElementById('gallery-grid');
+
+            // 1. Initialize Theme
+            applyTheme(currentTheme);
+            toggleButton.addEventListener('click', toggleTheme);
+
+            // 2. Logo Generation (Tech Stack - 16 Logos)
+            // Note: The loop count ensures exactly 16 logos are displayed if the array has more.
+            technologies.slice(0, 16).forEach(tech => {
+                techGridContainer.appendChild(createLogoCard(tech));
+            });
+
+            // 3. Gallery Generation (Simulation Projects - 10 Boxes)
+            // Note: The loop count ensures exactly 10 projects are displayed.
+            websiteProjects.slice(0, 10).forEach(project => {
+                galleryGridContainer.appendChild(createGalleryCard(project));
+            });
+
+            // 4. Custom Cursor Logic
+            document.addEventListener('mousemove', e => {
+                cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+            });
+
+            document.addEventListener('mouseover', e => {
+                const isInteractive = e.target.closest('.interactive-element');
+                if (isInteractive) {
+                    cursor.classList.add('active');
+                } else {
+                    cursor.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

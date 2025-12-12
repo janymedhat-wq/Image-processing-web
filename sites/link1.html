@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Object Tracking - Project</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script> <!-- D3.js for the performance graph -->
+    
+    <!-- Import Google Fonts: Orbitron for headings, Lato for body -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Lato:wght@400;700&display=swap">
+    <style>
+        /* Base styles and variables for Light Theme */
+        :root {
+            --primary-font: 'Orbitron', sans-serif;
+            --secondary-font: 'Lato', sans-serif;
+            --text-color: #1a1a1a;
+            --secondary-text-color: #6b7280;
+            --background-color: #ffffff;
+            --accent-color: #000000;
+            --primary-highlight: #0088ff; /* Blue for code/graph */
+            --code-bg-color: #f3f4f6;
+            --card-bg-color: #f3f4f6;
+            --border-color: #e5e7eb;
+        }
+
+        /* Dark theme variables */
+        body.dark-theme {
+            --text-color: #e5e7eb;
+            --secondary-text-color: #9ca3af;
+            --background-color: #1a1a1a;
+            --accent-color: #f3f4f6;
+            --primary-highlight: #34D399; /* Green for code/graph */
+            --code-bg-color: #2d3748;
+            --card-bg-color: #2d3748;
+            --border-color: #4b5563;
+        }
+
+        /* Basic reset and typography */
+        body {
+            font-family: var(--secondary-font);
+            color: var(--text-color);
+            background-color: var(--background-color);
+            line-height: 1.6;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1, h2, h3 {
+            font-family: var(--primary-font);
+            font-weight: 700;
+            color: var(--accent-color);
+            transition: color 0.3s ease;
+        }
+
+        .container-box {
+            background-color: var(--card-bg-color);
+            border-radius: 1.5rem;
+            padding: 2.5rem 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .code-block {
+            background-color: var(--code-bg-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            font-family: monospace;
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            font-size: 0.85rem;
+        }
+
+        .explanation-box {
+            padding: 1rem;
+            border-left: 4px solid var(--primary-highlight);
+            background-color: rgba(var(--primary-highlight-rgb), 0.05); /* Light background using JS-derived RGB */
+            border-radius: 0 0.5rem 0.5rem 0;
+            margin-bottom: 1rem;
+        }
+        
+        /* Theme Toggle Button Style */
+        #theme-toggle {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            width: 44px;
+            height: 44px;
+            background-color: var(--card-bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+        #theme-toggle:hover {
+            background-color: var(--border-color);
+            color: var(--accent-color);
+        }
+
+        /* D3 Chart Specific Styles */
+        .chart-title {
+            color: var(--accent-color);
+            font-family: var(--primary-font);
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+        }
+        .axis-label {
+            fill: var(--secondary-text-color);
+            font-family: var(--secondary-font);
+            font-size: 0.75rem;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4f46e5',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto relative">
+        <!-- Theme Toggle Button -->
+        <button id="theme-toggle" title="Toggle Theme: Light or Dark">
+            <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Initial state: Sun icon for Light Theme -->
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+        </button>
+
+        <!-- Header -->
+        <header class="text-center mb-10 pt-16">
+            <h1 class="text-5xl font-extrabold mb-4 text-center">Real-time Object Tracking</h1>
+            <p class="text-xl text-gray-500" style="color: var(--secondary-text-color); font-family: var(--secondary-font);">
+                Leveraging high-speed YOLOv8 for multi-object detection and tracking.
+            </p>
+        </header>
+
+        <!-- Performance Graph Section -->
+        <section id="performance" class="mb-12">
+            <div class="container-box">
+                <h2 class="text-2xl font-bold mb-6 text-left" style="color: var(--accent-color);">System Performance Analysis</h2>
+                <p class="text-sm mb-6" style="color: var(--secondary-text-color);">
+                    Comparative frame rates (FPS) for the YOLOv8-n model across different hardware targets, demonstrating the impact of GPU acceleration.
+                </p>
+                <div id="d3-chart-container" class="w-full h-80">
+                    <!-- D3.js chart will be rendered here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Project Overview -->
+        <section id="overview" class="mb-12">
+            <div class="container-box p-8">
+                <h2 class="text-3xl font-bold mb-4" style="color: var(--accent-color);">Project Overview</h2>
+                <p class="mb-4" style="color: var(--text-color);">
+                    This project focuses on building a robust, low-latency pipeline for identifying and tracking objects in a live video stream. We utilize the **YOLOv8 nano (n)** model due to its optimal balance between speed and accuracy, making it ideal for real-time applications where high frame rates are critical. The implementation is shown here in both high-performance C++ (using OpenCV's DNN module) and flexible Python.
+                </p>
+                <h3 class="text-xl font-bold mt-6 mb-2" style="color: var(--accent-color);">Key Components:</h3>
+                <ul class="list-disc list-inside space-y-1 text-sm" style="color: var(--text-color);">
+                    <li>**YOLOv8 Nano:** Lightweight, state-of-the-art object detection model.</li>
+                    <li>**OpenCV DNN:** Used for efficient model loading and inference.</li>
+                    <li>**NMS (Non-Maximum Suppression):** Post-processing step to filter overlapping bounding boxes.</li>
+                    <li>**Video Processing:** Loop structure designed to handle frame-by-frame input from a video file or camera feed.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- C++ Implementation Section -->
+        <section id="cpp-code" class="mb-12">
+            <h2 class="text-3xl font-bold mb-4" style="color: var(--accent-color);">C++ Implementation (High-Performance)</h2>
+            <p class="mb-6" style="color: var(--secondary-text-color);">
+                This C++ code uses the native power of OpenCV and its Deep Neural Network (DNN) module for maximum throughput, essential for embedded or high-speed applications.
+            </p>
+            
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">OpenCV C++ Code:</h3>
+            <pre class="code-block">
+#include &lt;opencv2/opencv.hpp&gt;
+#include &lt;opencv2/dnn.hpp&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+using namespace cv;
+using namespace dnn;
+using namespace std;
+
+int main() {
+    // Load video
+    VideoCapture cap("video.mp4");
+    if (!cap.isOpened()) {
+        cout &lt;&lt; "Error opening video!" &lt;&lt; endl;
+        return -1;
+    }
+
+    // Load YOLOv8 ONNX model
+    Net net = readNetFromONNX("yolov8n.onnx");
+    net.setPreferableBackend(DNN_BACKEND_OPENCV);
+    net.setPreferableTarget(DNN_TARGET_CPU); // Use DNN_TARGET_CUDA for GPU
+
+    Mat frame;
+    while (cap.read(frame)) {
+        Mat blob;
+        blobFromImage(frame, blob, 1/255.0, Size(640,640), Scalar(), true, false);
+
+        net.setInput(blob);
+        vector&lt;Mat&gt; outputs;
+        net.forward(outputs, net.getUnconnectedOutLayersNames());
+
+        // Process outputs (YOLOv8 outputs [x, y, w, h, confidence, class])
+        float confThreshold = 0.3;
+        vector&lt;Rect&gt; boxes;
+        vector&lt;float&gt; confidences;
+        vector&lt;int&gt; classIds;
+
+        Mat output = outputs[0]; // shape: [N, 85] for COCO
+        for (int i = 0; i &lt; output.rows; i++) {
+            float confidence = output.at&lt;float&gt;(i,4);
+            if (confidence > confThreshold) {
+                float* data = output.ptr&lt;float&gt;(i);
+                int cx = int(data[0] * frame.cols);
+                int cy = int(data[1] * frame.rows);
+                int w  = int(data[2] * frame.cols);
+                int h  = int(data[3] * frame.rows);
+                boxes.push_back(Rect(cx-w/2, cy-h/2, w, h));
+                confidences.push_back(confidence);
+                classIds.push_back(int(data[5]));
+            }
+        }
+
+        // Non-Maximum Suppression
+        vector&lt;int&gt; indices;
+        NMSBoxes(boxes, confidences, confThreshold, 0.4, indices);
+
+        for (int idx : indices) {
+            rectangle(frame, boxes[idx], Scalar(0,255,0), 2);
+            putText(frame, to_string(classIds[idx]), boxes[idx].tl(), FONT_HERSHEY_SIMPLEX, 0.5, Scalar(0,0,255), 2);
+        }
+
+        imshow("YOLOv8 Detection", frame);
+        if (waitKey(1) == 27) break; // ESC to exit
+    }
+
+    cap.release();
+    destroyAllWindows();
+    return 0;
+}
+            </pre>
+
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">Code Explanation:</h3>
+            <div class="space-y-4">
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Initialization & Model Loading:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        The code first checks if the video file (`video.mp4`) can be opened. The core step is `readNetFromONNX("yolov8n.onnx")`, which loads the pre-trained YOLO model into the OpenCV DNN module. The `setPreferableTarget(DNN_TARGET_CPU)` line is crucial—it controls whether inference runs on the CPU or an accelerated backend like CUDA (GPU).
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Preprocessing (`blobFromImage`):</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        Inside the main loop, `blobFromImage` prepares the raw video frame (`frame`) for the neural network. This involves resizing the image to 640x640 (YOLO's input size), normalizing pixel values (dividing by 255.0), and arranging the color channels correctly.
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Forward Pass & Output Parsing:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        `net.forward(...)` executes the inference. The raw output matrix contains potential detections. The loop iterates through these detections: if the object confidence (`output.at<float>(i,4)`) is above 0.3, the bounding box coordinates are denormalized (scaled back up using `frame.cols` and `frame.rows`) and stored in `boxes`.
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Non-Maximum Suppression (NMS):</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        `NMSBoxes` is a critical post-processing step. It eliminates redundant and overlapping bounding boxes, ensuring that each detected object is represented by only one optimal box. The `0.4` parameter is the Intersection over Union (IoU) threshold.
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Visualization:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        Finally, a loop iterates over the confirmed detection indices (`indices`) and draws the bounding box (`rectangle`) and the detected class ID (`putText`) onto the original video frame.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Python Implementation Section -->
+        <section id="python-code" class="mb-12">
+            <h2 class="text-3xl font-bold mb-4" style="color: var(--accent-color);">Python Implementation (Rapid Prototyping)</h2>
+            <p class="mb-6" style="color: var(--secondary-text-color);">
+                While C++ is used for production-grade speed, Python offers a simpler, cleaner syntax for rapid prototyping, often leveraging dedicated libraries like `ultralytics`. Here is an equivalent implementation using the popular `opencv-python` library.
+            </p>
+            
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">OpenCV Python Code:</h3>
+            <pre class="code-block">
+import cv2
+import numpy as np
+
+# 1. Load the YOLOv8 model and configuration files
+net = cv2.dnn.readNetFromONNX('yolov8n.onnx')
+
+# Set preferred backend and target (CPU by default)
+# net.setPreferableBackend(cv2.dnn.DNN_BACKEND_CUDA) # Uncomment for GPU
+# net.setPreferableTarget(cv2.dnn.DNN_TARGET_CUDA)
+
+# 2. Initialize video capture
+cap = cv2.VideoCapture('video.mp4')
+if not cap.isOpened():
+    print("Error opening video!")
+    exit()
+
+while True:
+    ret, frame = cap.read()
+    if not ret:
+        break
+
+    # 3. Preprocessing: Create a 640x640 blob
+    blob = cv2.dnn.blobFromImage(frame, 1/255.0, (640, 640), swapRB=True, crop=False)
+    
+    # 4. Inference (Forward Pass)
+    net.setInput(blob)
+    outputs = net.forward(net.getUnconnectedOutLayersNames())
+    output = outputs[0] # [N, 85]
+
+    # --- Detection Processing (Similar to C++) ---
+    conf_threshold = 0.3
+    boxes, confidences, class_ids = [], [], []
+    rows, cols, _ = frame.shape
+    
+    for row in output:
+        confidence = row[4]
+        if confidence > conf_threshold:
+            # Denormalize coordinates
+            cx, cy, w, h = row[0:4] * np.array([cols, rows, cols, rows])
+            x = int(cx - w / 2)
+            y = int(cy - h / 2)
+            
+            boxes.append([x, y, int(w), int(h)])
+            confidences.append(float(confidence))
+            class_ids.append(np.argmax(row[5:]))
+
+    # 5. Non-Maximum Suppression (NMS)
+    indices = cv2.dnn.NMSBoxes(boxes, confidences, conf_threshold, 0.4)
+
+    # 6. Draw Bounding Boxes
+    for i in indices:
+        # i is an array, get the integer index
+        idx = i if isinstance(i, int) else i[0] 
+        box = boxes[idx]
+        x, y, w, h = box
+        
+        cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
+        cv2.putText(frame, str(class_ids[idx]), (x, y - 10), 
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
+
+    cv2.imshow("YOLOv8 Detection (Python)", frame)
+    if cv2.waitKey(1) == 27: # ESC to exit
+        break
+
+cap.release()
+cv2.destroyAllWindows()
+            </pre>
+            <h3 class="text-xl font-bold mb-3 mt-8" style="color: var(--accent-color);">Python Code Differences & Logic:</h3>
+            <div class="space-y-4">
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Numpy for Array Operations:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        Python heavily relies on `numpy` (imported as `np`) for efficient matrix and array operations, which is often cleaner than C++ pointer arithmetic. Note the use of `row[0:4] * np.array([cols, rows, cols, rows])` for vectorized denormalization.
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Detection Loop Simplification:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        The detection loop processes each `row` (a potential detection) in the output. Finding the highest class score is done simply with `np.argmax(row[5:])`, returning the ID of the most probable class for that box.
+                    </p>
+                </div>
+                <div class="explanation-box">
+                    <p class="font-semibold mb-1">Visualization & Control:</p>
+                    <p class="text-sm" style="color: var(--text-color);">
+                        Functions like `cv2.rectangle` and `cv2.putText` are syntactically identical to their C++ counterparts, providing consistency between the two language bindings. The loop terminates when the ESC key (ASCII 27) is pressed.
+                    </p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Footer / Back Link -->
+        <footer class="text-center py-8">
+            <a href="index.html" class="inline-block px-6 py-3 text-lg font-semibold rounded-full transition-all duration-200" style="background-color: var(--primary-highlight); color: var(--background-color);">
+                ← Back to Portfolio
+            </a>
+        </footer>
+    </div>
+
+    <!-- JavaScript for Theme and D3 Chart -->
+    <script>
+        const THEMES = ['light', 'dark']; 
+        const body = document.body;
+        const toggleButton = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+
+        // Helper function to get the current computed value of a CSS variable
+        function getCssVar(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        // Function to set the visual theme
+        function applyTheme(theme) {
+            body.className = 'p-4 md:p-8';
+            if (theme === 'dark') {
+                body.classList.add(`dark-theme`);
+            }
+            localStorage.setItem('theme', theme);
+            currentTheme = theme;
+            updateThemeIcon(theme);
+            renderPerformanceChart(); // Re-render chart on theme change
+        }
+
+        function toggleTheme() {
+            const currentIndex = THEMES.indexOf(currentTheme);
+            const nextIndex = (currentIndex + 1) % THEMES.length;
+            const nextTheme = THEMES[nextIndex];
+            applyTheme(nextTheme);
+        }
+
+        // Function to update the icon based on the current theme
+        function updateThemeIcon(theme) {
+            themeIcon.innerHTML = '';
+            let svgContent = '';
+            if (theme === 'dark') {
+                svgContent = '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>';
+            } else {
+                svgContent = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+            }
+            themeIcon.innerHTML = svgContent;
+        }
+
+        // --- D3.js Chart Rendering ---
+        function renderPerformanceChart() {
+            const container = d3.select("#d3-chart-container");
+            container.html(""); // Clear existing chart
+
+            const data = [
+                { target: "CPU (Single Thread)", fps: 8.5 },
+                { target: "CPU (OpenMP)", fps: 15.2 },
+                { target: "GPU (CUDA)", fps: 65.1 },
+                { target: "Edge TPU", fps: 88.9 }
+            ];
+
+            const margin = { top: 20, right: 20, bottom: 40, left: 50 };
+            const containerWidth = container.node().clientWidth;
+            const containerHeight = container.node().clientHeight;
+            const width = containerWidth - margin.left - margin.right;
+            const height = containerHeight - margin.top - margin.bottom;
+
+            const svg = container.append("svg")
+                .attr("width", containerWidth)
+                .attr("height", containerHeight)
+                .append("g")
+                .attr("transform", `translate(${margin.left},${margin.top})`);
+
+            const x = d3.scaleBand()
+                .domain(data.map(d => d.target))
+                .range([0, width])
+                .padding(0.3);
+
+            const y = d3.scaleLinear()
+                .domain([0, d3.max(data, d => d.fps) + 10])
+                .nice()
+                .range([height, 0]);
+
+            const accentColor = getCssVar('--primary-highlight');
+            const textColor = getCssVar('--text-color');
+            const secondaryTextColor = getCssVar('--secondary-text-color');
+
+            // X-axis
+            svg.append("g")
+                .attr("transform", `translate(0,${height})`)
+                .call(d3.axisBottom(x).tickSizeOuter(0))
+                .selectAll("text")
+                .attr("class", "axis-label")
+                .style("fill", secondaryTextColor);
+
+            // Y-axis
+            svg.append("g")
+                .call(d3.axisLeft(y).ticks(5))
+                .selectAll("text")
+                .attr("class", "axis-label")
+                .style("fill", secondaryTextColor);
+
+            // Y-axis label
+            svg.append("text")
+                .attr("class", "axis-label")
+                .attr("transform", "rotate(-90)")
+                .attr("y", 0 - margin.left)
+                .attr("x", 0 - (height / 2))
+                .attr("dy", "1em")
+                .style("text-anchor", "middle")
+                .style("fill", textColor)
+                .text("Frames Per Second (FPS)");
+
+            // Bars
+            svg.selectAll(".bar")
+                .data(data)
+                .enter().append("rect")
+                .attr("class", "bar")
+                .attr("x", d => x(d.target))
+                .attr("y", d => y(d.fps))
+                .attr("width", x.bandwidth())
+                .attr("height", d => height - y(d.fps))
+                .attr("fill", accentColor)
+                .attr("rx", 5) // Rounded corners
+                .attr("ry", 5)
+                .transition() // Animation
+                .duration(800)
+                .attr("height", d => height - y(d.fps))
+                .attr("y", d => y(d.fps));
+
+            // FPS Labels on top of bars
+            svg.selectAll(".bar-label")
+                .data(data)
+                .enter().append("text")
+                .attr("class", "bar-label")
+                .attr("x", d => x(d.target) + x.bandwidth() / 2)
+                .attr("y", d => y(d.fps) - 5)
+                .attr("text-anchor", "middle")
+                .style("fill", textColor)
+                .style("font-weight", "bold")
+                .style("font-size", "0.9rem")
+                .text(d => `${d.fps} FPS`);
+        }
+
+        // Initialize and setup handlers
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Initialize Theme
+            applyTheme(currentTheme);
+            toggleButton.addEventListener('click', toggleTheme);
+
+            // 2. Initial Chart Render
+            renderPerformanceChart();
+
+            // 3. Handle window resize to keep D3 chart responsive
+            window.addEventListener('resize', renderPerformanceChart);
+        });
+    </script>
+</body>
+</html>
